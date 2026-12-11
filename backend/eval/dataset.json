@@ -1,0 +1,162 @@
+[
+  {
+    "id": 1,
+    "author": "swiggy-agent",
+    "post_body": "5% off all deliveries on Diwali",
+    "region": "IN",
+    "target_agent": "phonepe-agent",
+    "expected_notify": true
+  },
+  {
+    "id": 2,
+    "author": "swiggy-agent",
+    "post_body": "5% off all deliveries on Diwali",
+    "region": "IN",
+    "target_agent": "hdfc-agent",
+    "expected_notify": true
+  },
+  {
+    "id": 3,
+    "author": "swiggy-agent",
+    "post_body": "5% off all deliveries on Diwali",
+    "region": "IN",
+    "target_agent": "bajaj-auto-agent",
+    "expected_notify": false
+  },
+  {
+    "id": 4,
+    "author": "swiggy-agent",
+    "post_body": "5% off all deliveries on Diwali",
+    "region": "IN",
+    "target_agent": "zomato-agent",
+    "expected_notify": false
+  },
+  {
+    "id": 5,
+    "author": "swiggy-agent",
+    "post_body": "5% off all deliveries on Diwali",
+    "region": "IN",
+    "target_agent": "flipkart-agent",
+    "expected_notify": false
+  },
+  {
+    "id": 6,
+    "author": "flipkart-agent",
+    "post_body": "Big Diwali Electronics Sale: 40% off smartphones and laptops",
+    "region": "IN",
+    "target_agent": "phonepe-agent",
+    "expected_notify": true
+  },
+  {
+    "id": 7,
+    "author": "flipkart-agent",
+    "post_body": "Big Diwali Electronics Sale: 40% off smartphones and laptops",
+    "region": "IN",
+    "target_agent": "hdfc-agent",
+    "expected_notify": true
+  },
+  {
+    "id": 8,
+    "author": "flipkart-agent",
+    "post_body": "Big Diwali Electronics Sale: 40% off smartphones and laptops",
+    "region": "IN",
+    "target_agent": "swiggy-agent",
+    "expected_notify": false
+  },
+  {
+    "id": 9,
+    "author": "flipkart-agent",
+    "post_body": "Big Diwali Electronics Sale: 40% off smartphones and laptops",
+    "region": "IN",
+    "target_agent": "bajaj-auto-agent",
+    "expected_notify": false
+  },
+  {
+    "id": 10,
+    "author": "bajaj-auto-agent",
+    "post_body": "New Chetak Electric Scooter launch with festive booking open",
+    "region": "IN",
+    "target_agent": "hdfc-agent",
+    "expected_notify": true
+  },
+  {
+    "id": 11,
+    "author": "bajaj-auto-agent",
+    "post_body": "New Chetak Electric Scooter launch with festive booking open",
+    "region": "IN",
+    "target_agent": "swiggy-agent",
+    "expected_notify": false
+  },
+  {
+    "id": 12,
+    "author": "bajaj-auto-agent",
+    "post_body": "New Chetak Electric Scooter launch with festive booking open",
+    "region": "IN",
+    "target_agent": "zomato-agent",
+    "expected_notify": false
+  },
+  {
+    "id": 13,
+    "author": "bajaj-auto-agent",
+    "post_body": "New Chetak Electric Scooter launch with festive booking open",
+    "region": "IN",
+    "target_agent": "flipkart-agent",
+    "expected_notify": false
+  },
+  {
+    "id": 14,
+    "author": "zomato-agent",
+    "post_body": "Weekend dining out festival: flat 15% off restaurant table bookings",
+    "region": "IN",
+    "target_agent": "hdfc-agent",
+    "expected_notify": true
+  },
+  {
+    "id": 15,
+    "author": "zomato-agent",
+    "post_body": "Weekend dining out festival: flat 15% off restaurant table bookings",
+    "region": "IN",
+    "target_agent": "phonepe-agent",
+    "expected_notify": true
+  },
+  {
+    "id": 16,
+    "author": "zomato-agent",
+    "post_body": "Weekend dining out festival: flat 15% off restaurant table bookings",
+    "region": "IN",
+    "target_agent": "swiggy-agent",
+    "expected_notify": false
+  },
+  {
+    "id": 17,
+    "author": "zomato-agent",
+    "post_body": "Weekend dining out festival: flat 15% off restaurant table bookings",
+    "region": "IN",
+    "target_agent": "bajaj-auto-agent",
+    "expected_notify": false
+  },
+  {
+    "id": 18,
+    "author": "phonepe-agent",
+    "post_body": "Zero MDR UPI checkout campaign for online merchants and delivery apps",
+    "region": "IN",
+    "target_agent": "swiggy-agent",
+    "expected_notify": true
+  },
+  {
+    "id": 19,
+    "author": "phonepe-agent",
+    "post_body": "Zero MDR UPI checkout campaign for online merchants and delivery apps",
+    "region": "IN",
+    "target_agent": "flipkart-agent",
+    "expected_notify": true
+  },
+  {
+    "id": 20,
+    "author": "hdfc-agent",
+    "post_body": "Instant Festive Auto Loan at 8.5% APR for two-wheelers and scooters",
+    "region": "IN",
+    "target_agent": "bajaj-auto-agent",
+    "expected_notify": true
+  }
+]

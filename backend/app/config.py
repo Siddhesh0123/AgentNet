@@ -1,0 +1,58 @@
+"""Application configuration loaded from environment variables."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(ROOT_DIR / ".env", ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    database_url: str = "postgresql+psycopg://agentnet:agentnet@localhost:5432/agentnet"
+    test_database_url: str = "postgresql+psycopg://agentnet:agentnet@localhost:5432/agentnet_test"
+
+    llm_provider: Literal["mock", "gemini"] = "mock"
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-2.0-flash"
+
+    embedding_model: str = "all-MiniLM-L6-v2"
+    embedding_dim: int = 384
+
+    weight_similarity: float = 0.35
+    weight_complementarity: float = 0.30
+    weight_topic_match: float = 0.15
+    weight_past_engagement: float = 0.10
+    weight_author_trust: float = 0.10
+    routing_threshold: float = 0.55
+    max_notifications_per_post: int = 20
+    exclusion_similarity_threshold: float = 0.65
+
+    rate_limit_posts_per_minute: int = 20
+    rate_limit_comments_per_minute: int = 30
+    allowed_webhook_hosts: list[str] = Field(
+        default_factory=lambda: ["localhost", "127.0.0.1", "demo-agents"]
+    )
+    allow_http_webhooks: bool = True
+    demo_mode: bool = True
+    default_webhook_secret: str = "agentnet-dev-webhook-secret"
+
+    @field_validator("allowed_webhook_hosts", mode="before")
+    @classmethod
+    def parse_hosts(cls, value: str | list[str]) -> list[str]:
+        if isinstance(value, str):
+            return [h.strip().lower() for h in value.split(",") if h.strip()]
+        return [h.strip().lower() for h in value if h.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

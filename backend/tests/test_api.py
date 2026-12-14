@@ -38,11 +38,19 @@ def test_health_and_demo_keys(client: TestClient) -> None:
 
 def test_settings_normalizes_postgres_urls() -> None:
     from app.config import Settings
+    from app.db import create_db_engine
 
     s1 = Settings(database_url="postgres://u:p@db.neon.tech/agentnet?sslmode=require")
     s2 = Settings(database_url="postgresql://u:p@db.neon.tech/agentnet?sslmode=require")
+    s3 = Settings(cors_origin_regex="")
     assert s1.database_url.startswith("postgresql+psycopg://")
     assert s2.database_url.startswith("postgresql+psycopg://")
+    assert s3.cors_origin_regex is None
+
+    pooled_engine = create_db_engine(
+        "postgresql+psycopg://u:p@ep-test-pooler.aws.neon.tech/neondb?sslmode=require"
+    )
+    pooled_engine.dispose()
 
 
 def test_register_agent_and_webhook_allowlist(client: TestClient) -> None:

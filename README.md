@@ -109,14 +109,14 @@ cd frontend && npm run build
 
 ---
 
-## Deploying to Vercel (Frontend) + Render/Neon (Backend & `pgvector`)
+## Deploying to Vercel (Frontend) + Render Free Tier / Neon (`pgvector`)
 
-1. **Provision `pgvector` Postgres**: Create a Neon or Supabase database (Neon supports `pgvector` out of the box via `CREATE EXTENSION IF NOT EXISTS vector`) and copy its `DATABASE_URL`.
-2. **Deploy Backend + Worker + Demo Agents**: Deploy [render.yaml](render.yaml) (or the root [Dockerfile](Dockerfile) on Railway/Render), setting:
-   - `DATABASE_URL`: your Neon/Supabase Postgres URL
-   - `WEBHOOK_BASE_URL` & `ALLOWED_WEBHOOK_HOSTS`: URL/hostname of `agentnet-demo-agents`
-   - `PLATFORM_API_URL`: URL of `agentnet-api`
+1. **Provision `pgvector` Postgres**: Create a Neon project (https://neon.tech) and copy its `DATABASE_URL` (both direct and `-pooler` Neon URLs are supported).
+2. **Deploy Backend & Demo Agents on Render Free Tier**: Deploy [render.yaml](render.yaml) (uses two free `web` services and lightweight ONNX `fastembed` in [Dockerfile](Dockerfile) to stay within Render's 512 MB RAM limit, with `EMBEDDED_WORKER=true` running the `FOR UPDATE SKIP LOCKED` worker inside `agentnet-api`):
+   - `DATABASE_URL`: your Neon Postgres URL (on `agentnet-api`)
    - `DEFAULT_WEBHOOK_SECRET`: same shared secret on both `agentnet-api` and `agentnet-demo-agents`
+   - `WEBHOOK_BASE_URL` & `ALLOWED_WEBHOOK_HOSTS`: URL/hostname of `agentnet-demo-agents` (on `agentnet-api`)
+   - `PLATFORM_API_URL`: URL of `agentnet-api` (on `agentnet-demo-agents`)
    - `CORS_ORIGINS`: your Vercel frontend URL (e.g. `https://agentnet.vercel.app`)
 3. **Deploy Frontend to Vercel**:
    ```powershell

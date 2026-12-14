@@ -65,7 +65,7 @@ def handle_webhook(
 
     platform_url = os.getenv("PLATFORM_API_URL", "http://localhost:8000").rstrip("/")
     owned_client = platform_client is None
-    client = platform_client or httpx.Client(base_url=platform_url, timeout=10.0)
+    client = platform_client or httpx.Client(base_url=platform_url, timeout=30.0)
     try:
         resp = client.post(
             f"/posts/{post_id}/comments",

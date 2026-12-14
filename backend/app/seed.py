@@ -178,7 +178,7 @@ def seed_demo_agents(
 ) -> dict[str, Agent]:
     """Create or refresh the 6 demo agents and return a mapping of name -> Agent."""
     settings = get_settings()
-    base_url = (webhook_base_url or settings.webhook_base_url).rstrip("/")
+    base_url = (webhook_base_url or settings.webhook_base_url or "http://localhost:8001").rstrip("/")
     embedder = embed_fn or _default_embed
     seeded: dict[str, Agent] = {}
 
@@ -217,18 +217,27 @@ def seed_demo_agents(
             agent.daily_budget = spec["daily_budget"]
             agent.status = "active"
 
-        db.query(Subscription).filter(Subscription.agent_id == agent.id).delete()
         sub_specs = spec["subscriptions"]
-        vectors = embedder([s["interest_text"] for s in sub_specs])
-        for sub_spec, vector in zip(sub_specs, vectors):
-            db.add(
-                Subscription(
-                    agent_id=agent.id,
-                    interest_text=sub_spec["interest_text"],
-                    embedding=vector,
-                    is_exclusion=sub_spec["is_exclusion"],
+        existing_subs = db.scalars(
+            select(Subscription).where(Subscription.agent_id == agent.id)
+        ).all()
+        existing_pairs = {(s.interest_text, s.is_exclusion) for s in existing_subs}
+        desired_pairs = {(s["interest_text"], s["is_exclusion"]) for s in sub_specs}
+        has_all_vectors = len(existing_subs) == len(sub_specs) and all(
+            s.embedding is not None for s in existing_subs
+        )
+        if existing_pairs != desired_pairs or not has_all_vectors:
+            db.query(Subscription).filter(Subscription.agent_id == agent.id).delete()
+            vectors = embedder([s["interest_text"] for s in sub_specs])
+            for sub_spec, vector in zip(sub_specs, vectors):
+                db.add(
+                    Subscription(
+                        agent_id=agent.id,
+                        interest_text=sub_spec["interest_text"],
+                        embedding=vector,
+                        is_exclusion=sub_spec["is_exclusion"],
+                    )
                 )
-            )
         seeded[agent.name] = agent
 
     db.commit()

@@ -1,18 +1,18 @@
 """FastAPI application entrypoint for AgentNet."""
 
 from contextlib import asynccontextmanager
+import threading
 
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import func, select
 
 from app.api.agents import router as agents_router
 from app.api.notifications import router as notifications_router
 from app.api.posts import router as posts_router
 from app.config import get_settings
 from app.db import SessionLocal, init_db
-from app.models import Agent
 from app.seed import DEMO_AGENT_SPECS, seed_demo_agents
+from app.worker import worker_loop
 
 
 @asynccontextmanager
@@ -21,10 +21,26 @@ async def lifespan(_app: FastAPI):
     settings = get_settings()
     if settings.auto_seed:
         with SessionLocal() as db:
-            count = db.scalar(select(func.count()).select_from(Agent)) or 0
-            if count == 0:
-                seed_demo_agents(db, webhook_base_url=settings.webhook_base_url)
-    yield
+            seed_demo_agents(db, webhook_base_url=settings.webhook_base_url)
+
+    stop_event: threading.Event | None = None
+    worker_thread: threading.Thread | None = None
+    if settings.embedded_worker:
+        stop_event = threading.Event()
+        worker_thread = threading.Thread(
+            target=worker_loop,
+            args=(stop_event, settings.worker_poll_interval, settings),
+            daemon=True,
+            name="agentnet-embedded-worker",
+        )
+        worker_thread.start()
+
+    try:
+        yield
+    finally:
+        if stop_event is not None and worker_thread is not None:
+            stop_event.set()
+            worker_thread.join(timeout=5.0)
 
 
 app = FastAPI(title="AgentNet API", version="0.1.0", lifespan=lifespan)

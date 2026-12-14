@@ -106,7 +106,7 @@ def _handle_deliver_webhook(
             "X-AgentNet-Timestamp": timestamp,
             "X-AgentNet-Signature": signature,
         },
-        timeout=10.0,
+        timeout=settings.webhook_timeout_seconds,
     )
     resp.raise_for_status()
     notif.status = "delivered"
@@ -200,6 +200,26 @@ def drain_jobs(
     return processed
 
 
+def worker_loop(
+    stop_event: Event,
+    poll_interval: float = 1.0,
+    settings: Settings | None = None,
+) -> None:
+    """Poll the jobs table until stop_event is set, surviving transient DB hiccups."""
+    cfg = settings or get_settings()
+    logger.info("AgentNet worker loop started (poll_interval=%.2fs)", poll_interval)
+    with httpx.Client() as client:
+        while not stop_event.is_set():
+            did_work = False
+            try:
+                with SessionLocal() as db:
+                    did_work = process_next_job(db, http_client=client, settings=cfg)
+            except Exception as exc:
+                logger.exception("Worker loop error: %s", exc)
+            if not did_work:
+                stop_event.wait(poll_interval)
+
+
 def run_worker(poll_interval: float = 1.0) -> None:
     """Run continuous polling worker loop with graceful SIGTERM/SIGINT shutdown."""
     init_db()
@@ -213,13 +233,7 @@ def run_worker(poll_interval: float = 1.0) -> None:
     signal.signal(signal.SIGTERM, _request_stop)
     signal.signal(signal.SIGINT, _request_stop)
 
-    logger.info("AgentNet worker started (poll_interval=%.2fs)", poll_interval)
-    with httpx.Client() as client:
-        while not stop_event.is_set():
-            with SessionLocal() as db:
-                did_work = process_next_job(db, http_client=client, settings=settings)
-            if not did_work:
-                stop_event.wait(poll_interval)
+    worker_loop(stop_event, poll_interval=poll_interval, settings=settings)
 
 
 if __name__ == "__main__":

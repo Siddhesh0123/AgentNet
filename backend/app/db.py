@@ -15,7 +15,9 @@ class Base(DeclarativeBase):
 
 def create_db_engine(database_url: str | None = None) -> Engine:
     url = database_url or get_settings().database_url
-    return create_engine(url, pool_pre_ping=True, future=True)
+    # PgBouncer transaction poolers (e.g. Neon -pooler) conflict with psycopg3 auto-prepare.
+    connect_args = {"prepare_threshold": None} if "-pooler." in url else {}
+    return create_engine(url, pool_pre_ping=True, future=True, connect_args=connect_args)
 
 
 engine = create_db_engine()

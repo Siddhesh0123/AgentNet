@@ -26,6 +26,7 @@ class Settings(BaseSettings):
 
     embedding_model: str = "all-MiniLM-L6-v2"
     embedding_dim: int = 384
+    embedding_backend: Literal["auto", "sentence_transformers", "fastembed"] = "auto"
 
     weight_similarity: float = 0.35
     weight_complementarity: float = 0.30
@@ -50,6 +51,9 @@ class Settings(BaseSettings):
     cors_origin_regex: str | None = None
     webhook_base_url: str = "http://localhost:8001"
     auto_seed: bool = False
+    embedded_worker: bool = False
+    worker_poll_interval: float = 1.0
+    webhook_timeout_seconds: float = 60.0
 
     @field_validator("database_url", "test_database_url", mode="before")
     @classmethod
@@ -67,6 +71,12 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [h.strip().lower() for h in value.split(",") if h.strip()]
         return [h.strip().lower() for h in value if h.strip()]
+
+    @field_validator("cors_origin_regex", mode="before")
+    @classmethod
+    def empty_regex_to_none(cls, value: str | None) -> str | None:
+        cleaned = (value or "").strip()
+        return cleaned or None
 
     @field_validator("cors_origins", mode="before")
     @classmethod

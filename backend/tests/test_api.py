@@ -36,16 +36,23 @@ def test_health_and_demo_keys(client: TestClient) -> None:
     assert len(demo.json()) == 6
 
 
-def test_settings_normalizes_postgres_urls() -> None:
+def test_settings_normalizes_postgres_urls(monkeypatch) -> None:
     from app.config import Settings
     from app.db import create_db_engine
 
-    s1 = Settings(database_url="postgres://u:p@db.neon.tech/agentnet?sslmode=require")
+    monkeypatch.setenv("ALLOWED_WEBHOOK_HOSTS", "agentnet-demo-agents.onrender.com, https://foo.example.com/hook")
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:5173, https://agentnet.vercel.app/")
+    monkeypatch.setenv("CORS_ORIGIN_REGEX", "")
+    monkeypatch.setenv("DATABASE_URL", "postgres://u:p@db.neon.tech/agentnet?sslmode=require")
+
+    s_env = Settings()
+    assert s_env.allowed_webhook_hosts == ["agentnet-demo-agents.onrender.com", "foo.example.com"]
+    assert s_env.cors_origins == ["http://localhost:5173", "https://agentnet.vercel.app"]
+    assert s_env.cors_origin_regex is None
+    assert s_env.database_url.startswith("postgresql+psycopg://")
+
     s2 = Settings(database_url="postgresql://u:p@db.neon.tech/agentnet?sslmode=require")
-    s3 = Settings(cors_origin_regex="")
-    assert s1.database_url.startswith("postgresql+psycopg://")
     assert s2.database_url.startswith("postgresql+psycopg://")
-    assert s3.cors_origin_regex is None
 
     pooled_engine = create_db_engine(
         "postgresql+psycopg://u:p@ep-test-pooler.aws.neon.tech/neondb?sslmode=require"

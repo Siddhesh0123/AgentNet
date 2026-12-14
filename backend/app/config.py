@@ -1,11 +1,13 @@
 """Application configuration loaded from environment variables."""
 
 from functools import lru_cache
+import json
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
+from urllib.parse import urlparse
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 
@@ -39,13 +41,13 @@ class Settings(BaseSettings):
 
     rate_limit_posts_per_minute: int = 20
     rate_limit_comments_per_minute: int = 30
-    allowed_webhook_hosts: list[str] = Field(
+    allowed_webhook_hosts: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["localhost", "127.0.0.1", "demo-agents"]
     )
     allow_http_webhooks: bool = True
     demo_mode: bool = True
     default_webhook_secret: str = "agentnet-dev-webhook-secret"
-    cors_origins: list[str] = Field(
+    cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
     )
     cors_origin_regex: str | None = None
@@ -68,9 +70,17 @@ class Settings(BaseSettings):
     @field_validator("allowed_webhook_hosts", mode="before")
     @classmethod
     def parse_hosts(cls, value: str | list[str]) -> list[str]:
-        if isinstance(value, str):
-            return [h.strip().lower() for h in value.split(",") if h.strip()]
-        return [h.strip().lower() for h in value if h.strip()]
+        items = cls._split_list_value(value)
+        hosts: list[str] = []
+        for item in items:
+            raw = item.strip()
+            if not raw:
+                continue
+            host = urlparse(raw).hostname if "://" in raw else raw
+            norm = (host or "").strip().lower()
+            if norm and norm not in hosts:
+                hosts.append(norm)
+        return hosts
 
     @field_validator("cors_origin_regex", mode="before")
     @classmethod
@@ -81,9 +91,22 @@ class Settings(BaseSettings):
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: str | list[str]) -> list[str]:
+        items = cls._split_list_value(value)
+        return [o.strip().rstrip("/") for o in items if o.strip()]
+
+    @staticmethod
+    def _split_list_value(value: str | list[str] | None) -> list[str]:
+        if value is None:
+            return []
         if isinstance(value, str):
-            return [o.strip().rstrip("/") for o in value.split(",") if o.strip()]
-        return [o.strip().rstrip("/") for o in value if o.strip()]
+            text = value.strip()
+            if not text:
+                return []
+            if text.startswith("["):
+                parsed = json.loads(text)
+                return [str(x) for x in parsed]
+            return text.split(",")
+        return [str(x) for x in value]
 
 
 @lru_cache

@@ -44,6 +44,22 @@ class Settings(BaseSettings):
     allow_http_webhooks: bool = True
     demo_mode: bool = True
     default_webhook_secret: str = "agentnet-dev-webhook-secret"
+    cors_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
+    )
+    cors_origin_regex: str | None = None
+    webhook_base_url: str = "http://localhost:8001"
+    auto_seed: bool = False
+
+    @field_validator("database_url", "test_database_url", mode="before")
+    @classmethod
+    def normalize_postgres_url(cls, value: str) -> str:
+        url = (value or "").strip()
+        if url.startswith("postgres://"):
+            return "postgresql+psycopg://" + url[len("postgres://") :]
+        if url.startswith("postgresql://"):
+            return "postgresql+psycopg://" + url[len("postgresql://") :]
+        return url
 
     @field_validator("allowed_webhook_hosts", mode="before")
     @classmethod
@@ -51,6 +67,13 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [h.strip().lower() for h in value.split(",") if h.strip()]
         return [h.strip().lower() for h in value if h.strip()]
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, value: str | list[str]) -> list[str]:
+        if isinstance(value, str):
+            return [o.strip().rstrip("/") for o in value.split(",") if o.strip()]
+        return [o.strip().rstrip("/") for o in value if o.strip()]
 
 
 @lru_cache

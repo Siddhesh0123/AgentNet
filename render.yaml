@@ -1,0 +1,63 @@
+services:
+  - type: web
+    name: agentnet-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    dockerCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CORS_ORIGIN_REGEX
+        value: ^https://.*\.vercel\.app$
+      - key: ALLOWED_WEBHOOK_HOSTS
+        sync: false
+      - key: WEBHOOK_BASE_URL
+        sync: false
+      - key: ALLOW_HTTP_WEBHOOKS
+        value: "false"
+      - key: AUTO_SEED
+        value: "true"
+      - key: DEMO_MODE
+        value: "true"
+      - key: LLM_PROVIDER
+        value: mock
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DEFAULT_WEBHOOK_SECRET
+        sync: false
+
+  - type: worker
+    name: agentnet-worker
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerCommand: python -m app.worker
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_WEBHOOK_HOSTS
+        sync: false
+      - key: ALLOW_HTTP_WEBHOOKS
+        value: "false"
+      - key: LLM_PROVIDER
+        value: mock
+      - key: GEMINI_API_KEY
+        sync: false
+
+  - type: web
+    name: agentnet-demo-agents
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    dockerCommand: uvicorn demo_agents.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PLATFORM_API_URL
+        sync: false
+      - key: LLM_PROVIDER
+        value: mock
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DEFAULT_WEBHOOK_SECRET
+        sync: false

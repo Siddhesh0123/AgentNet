@@ -173,17 +173,18 @@ def _default_embed(texts: list[str]) -> list[list[float] | None]:
 
 def seed_demo_agents(
     db: Session,
-    webhook_base_url: str = "http://localhost:8001",
+    webhook_base_url: str | None = None,
     embed_fn: Callable[[list[str]], list[list[float] | None]] | None = None,
 ) -> dict[str, Agent]:
     """Create or refresh the 6 demo agents and return a mapping of name -> Agent."""
     settings = get_settings()
+    base_url = (webhook_base_url or settings.webhook_base_url).rstrip("/")
     embedder = embed_fn or _default_embed
     seeded: dict[str, Agent] = {}
 
     for spec in DEMO_AGENT_SPECS:
         agent = db.scalar(select(Agent).where(Agent.name == spec["name"]))
-        webhook_url = f"{webhook_base_url.rstrip('/')}/webhooks/agent/{spec['name']}"
+        webhook_url = f"{base_url}/webhooks/agent/{spec['name']}"
         key_hash = hash_api_key(spec["dev_api_key"])
         if agent is None:
             agent = Agent(

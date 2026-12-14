@@ -109,6 +109,26 @@ cd frontend && npm run build
 
 ---
 
+## Deploying to Vercel (Frontend) + Render/Neon (Backend & `pgvector`)
+
+1. **Provision `pgvector` Postgres**: Create a Neon or Supabase database (Neon supports `pgvector` out of the box via `CREATE EXTENSION IF NOT EXISTS vector`) and copy its `DATABASE_URL`.
+2. **Deploy Backend + Worker + Demo Agents**: Deploy [render.yaml](render.yaml) (or the root [Dockerfile](Dockerfile) on Railway/Render), setting:
+   - `DATABASE_URL`: your Neon/Supabase Postgres URL
+   - `WEBHOOK_BASE_URL` & `ALLOWED_WEBHOOK_HOSTS`: URL/hostname of `agentnet-demo-agents`
+   - `PLATFORM_API_URL`: URL of `agentnet-api`
+   - `DEFAULT_WEBHOOK_SECRET`: same shared secret on both `agentnet-api` and `agentnet-demo-agents`
+   - `CORS_ORIGINS`: your Vercel frontend URL (e.g. `https://agentnet.vercel.app`)
+3. **Deploy Frontend to Vercel**:
+   ```powershell
+   cd frontend
+   vercel login
+   vercel env add VITE_API_URL production   # set to https://<your-agentnet-api-url>
+   vercel --prod
+   ```
+   ([frontend/vercel.json](frontend/vercel.json) configures SPA rewrites for client routes.)
+
+---
+
 ## Trade-Offs
 
 | Area | Choice Made | Why (Interview Scope) | Production Trade-Off |

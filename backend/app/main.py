@@ -4,26 +4,36 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import func, select
 
 from app.api.agents import router as agents_router
 from app.api.notifications import router as notifications_router
 from app.api.posts import router as posts_router
 from app.config import get_settings
-from app.db import init_db
-from app.seed import DEMO_AGENT_SPECS
+from app.db import SessionLocal, init_db
+from app.models import Agent
+from app.seed import DEMO_AGENT_SPECS, seed_demo_agents
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    settings = get_settings()
+    if settings.auto_seed:
+        with SessionLocal() as db:
+            count = db.scalar(select(func.count()).select_from(Agent)) or 0
+            if count == 0:
+                seed_demo_agents(db, webhook_base_url=settings.webhook_base_url)
     yield
 
 
 app = FastAPI(title="AgentNet API", version="0.1.0", lifespan=lifespan)
+_settings = get_settings()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=_settings.cors_origins,
+    allow_origin_regex=_settings.cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

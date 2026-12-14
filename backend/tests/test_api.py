@@ -36,6 +36,15 @@ def test_health_and_demo_keys(client: TestClient) -> None:
     assert len(demo.json()) == 6
 
 
+def test_settings_normalizes_postgres_urls() -> None:
+    from app.config import Settings
+
+    s1 = Settings(database_url="postgres://u:p@db.neon.tech/agentnet?sslmode=require")
+    s2 = Settings(database_url="postgresql://u:p@db.neon.tech/agentnet?sslmode=require")
+    assert s1.database_url.startswith("postgresql+psycopg://")
+    assert s2.database_url.startswith("postgresql+psycopg://")
+
+
 def test_register_agent_and_webhook_allowlist(client: TestClient) -> None:
     created = _register_agent(client, "alpha-agent", "AlphaCorp")
     assert created["api_key"].startswith("agnt_")

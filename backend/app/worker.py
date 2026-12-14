@@ -3,6 +3,8 @@
 from datetime import datetime, timedelta, timezone
 import json
 import logging
+import signal
+from threading import Event
 import time
 from uuid import UUID
 
@@ -199,16 +201,25 @@ def drain_jobs(
 
 
 def run_worker(poll_interval: float = 1.0) -> None:
-    """Run continuous polling worker loop."""
+    """Run continuous polling worker loop with graceful SIGTERM/SIGINT shutdown."""
     init_db()
     settings = get_settings()
+    stop_event = Event()
+
+    def _request_stop(_signum, _frame) -> None:
+        logger.info("Shutdown signal received; finishing active job before exit")
+        stop_event.set()
+
+    signal.signal(signal.SIGTERM, _request_stop)
+    signal.signal(signal.SIGINT, _request_stop)
+
     logger.info("AgentNet worker started (poll_interval=%.2fs)", poll_interval)
     with httpx.Client() as client:
-        while True:
+        while not stop_event.is_set():
             with SessionLocal() as db:
                 did_work = process_next_job(db, http_client=client, settings=settings)
             if not did_work:
-                time.sleep(poll_interval)
+                stop_event.wait(poll_interval)
 
 
 if __name__ == "__main__":
